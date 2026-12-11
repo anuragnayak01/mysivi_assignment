@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MySivi Ad Library Teardown · survival first, craft second</title>
+<style>
+  :root{--ink:#14171f;--mute:#5b6372;--line:#e4e7ee;--bg:#fafbfd;--brand:#1f5eff;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  main{max-width:920px;margin:0 auto;padding:56px 20px 80px}
+  h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
+  h2{font-size:20px;margin:48px 0 14px}
+  p.lead{font-size:18px;color:var(--mute);max-width:680px;margin:0}
+  .tag{display:inline-block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--brand);font-weight:600;margin-bottom:14px}
+  .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+  a.btn{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+  a.btn.primary{background:var(--ink);color:#fff}
+  .steps{display:grid;gap:12px;counter-reset:s}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px 14px 56px;position:relative}
+  .step:before{counter-increment:s;content:counter(s);position:absolute;left:16px;top:14px;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+  .step b{display:block}
+  .step span{color:var(--mute);font-size:15px}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+  .flow .n{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  .flow .n.ai{border-color:var(--brand);color:var(--brand);font-weight:600}
+  .flow .a{color:var(--mute)}
+  table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:#f2f4f9;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+  tr:last-child td{border-bottom:0}
+  .note{border-left:3px solid var(--brand);background:#eef3ff;padding:12px 14px;border-radius:0 8px 8px 0;color:#223;font-size:15px}
+  iframe{width:100%;height:900px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  footer{margin-top:56px;color:var(--mute);font-size:14px}
+  code{background:#eef0f5;padding:1px 6px;border-radius:5px;font-size:.92em}
+</style>
+</head>
+<body>
+<main>
+  <div class="tag">n8n · Apify · Gemini</div>
+  <h1>Which MySivi ad is actually the best?</h1>
+  <p class="lead">An n8n workflow that scrapes the Facebook Ad Library, has Gemini watch each video for its hook, body and CTA, and picks the best ad from market evidence first, with the LLM's opinion used only as a tie-breaker.</p>
+  <div class="btns">
+    <a class="btn primary" href="workflow.json" download="mysivi_ad_library_teardown.n8n.json">Download workflow JSON</a>
+    <a class="btn" href="#result">See the latest run</a>
+  </div>
+
+  <h2>Why not just ask an LLM to score each ad?</h2>
+  <p>Because the winner would be the model's opinion. The Ad Library exposes no spend, CTR or ROAS for commercial ads, so the only public signal that an ad works is that its advertiser keeps paying for it. The workflow measures that signal in code and keeps Gemini to the part it is good at: watching video and structuring what it sees.</p>
+
+  <h2>Pipeline</h2>
+  <div class="flow">
+    <span class="n">Manual trigger</span><span class="a">→</span>
+    <span class="n">Config</span><span class="a">→</span>
+    <span class="n">Apify scrape</span><span class="a">→</span>
+    <span class="n">De-duplicate + evidence score</span><span class="a">→</span>
+    <span class="n ai">Gemini watches each video</span><span class="a">→</span>
+    <span class="n ai">Blind craft ranking (top 3)</span><span class="a">→</span>
+    <span class="n">Reconcile + HTML report</span>
+  </div>
+
+  <h2>How the best ad is chosen</h2>
+  <div class="steps">
+    <div class="step"><b>Collapse duplicates</b><span>Ads that reuse the same video file are one creative family. A reused video is analysed once and counted as a signal, not scored many times.</span></div>
+    <div class="step"><b>Score market evidence in code</b><span>Longevity, Ad Library impressions position, number of versions, still active. No LLM involved, so every number can be audited.</span></div>
+    <div class="step"><b>Gemini extracts hook, body, CTA</b><span>It receives the actual video and answers in a fixed schema with enum categories, so ads are comparable instead of free-text.</span></div>
+    <div class="step"><b>Blind craft ranking</b><span>A separate call ranks the top 3 on craft alone. It is never shown run-time data, so it stays independent.</span></div>
+    <div class="step"><b>Reconcile</b><span>The evidence leader wins. Craft only breaks near-ties, and the report states where evidence and craft disagree.</span></div>
+  </div>
+
+  <h2>Evidence score</h2>
+  <table>
+    <tr><th>Signal</th><th>Weight</th><th>Meaning</th></tr>
+    <tr><td>Longevity</td><td>0.45</td><td>Days the creative has been running, relative to the longest</td></tr>
+    <tr><td>Impressions position</td><td>0.25</td><td>Position in the Ad Library's own total-impressions ordering</td></tr>
+    <tr><td>Versions</td><td>0.20</td><td>How many ads or versions share the creative (log scale)</td></tr>
+    <tr><td>Still active</td><td>0.10</td><td>Advertiser is still paying for it today</td></tr>
+  </table>
+  <p class="note" style="margin-top:16px">Limit: "best" means most likely to be a winner, not proven. Commercial ads expose no spend or conversion data.</p>
+
+  <h2 id="result">Latest run</h2>
+  <div id="result-box"><p>Loading…</p></div>
+
+  <footer>Workflow source, Docker and Render setup: see the repository README.</footer>
+</main>
+<script>
+  fetch('report.html', { method: 'HEAD' }).then(function (r) {
+    var box = document.getElementById('result-box');
+    if (r.ok) {
+      box.innerHTML = '<iframe src="report.html" title="Latest teardown report"></iframe>';
+    } else {
+      box.innerHTML = '<p class="note">No run published yet. After a run, download the HTML report from the n8n output and save it as <code>site/report.html</code>, then redeploy.</p>';
+    }
+  }).catch(function () {
+    document.getElementById('result-box').innerHTML = '<p class="note">No run published yet.</p>';
+  });
+</script>
+</body>
+</html>
