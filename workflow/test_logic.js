@@ -67,6 +67,7 @@ const ad = (id, daysAgo, video, extra = {}) => ({
   assert(r2.json.craftLeader === 'C3' && /favours C1, but craft favours C3/.test(r2.json.disagreement), 'disagreement flagged');
   const r3 = await rep({ error: { message: 'quota' } });
   assert(r3.json.winner.creativeId === 'C1' && /unavailable/.test(r3.json.disagreement), 'craft failure still yields a report');
+  assert(r1.json.creatives.length === 4 && r1.json.run.analysed === 3 && r1.json.craftTakeaway === 'tk' && r1.json.creatives[0].analysis, 'JSON output carries run metadata + full creatives for the PDF');
   assert(Buffer.from(r1.binary.data.data, 'base64').toString().includes('Best ad: C1'), 'HTML report renders winner');
   console.log(process.exitCode ? 'SOME TESTS FAILED' : 'ALL TESTS PASSED');
 })();

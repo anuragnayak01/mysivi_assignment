@@ -29,6 +29,7 @@ workflow/   n8n workflow JSON, the Code-node sources (code/), build script, offl
 docker/     entrypoint that seeds credentials + imports the workflow on every start
 Dockerfile  official n8n image + the workflow
 render.yaml Render Blueprint (n8n on a free web service)
+report/     make_pdf.py: turns the n8n run output into the submission PDF
 site/       static page for Vercel (explains the method, embeds the latest report)
 ```
 
@@ -67,6 +68,18 @@ Vercel hosts static files and short-lived functions, so it **cannot run n8n**. I
 - **Impressions ordering.** The impressions-position signal assumes the scraper returns ads in your URL's sort order. If the first run looks shuffled, set `useRankSignal` to `false` in Config.
 - **Gemini model and quota.** Config defaults to the `gemini-flash-latest` alias. Pin a specific model for a demo, and check your free-tier request limit in Google AI Studio. A default run makes about 9 Gemini requests.
 - **Videos over about 18 MB** fall back to text-only analysis and are marked low confidence.
+
+## Make the submission PDF
+
+After a run, open the last node (**Reconcile and Build Report**) in n8n, copy its output JSON into `run.json`, then:
+
+```bash
+pip install reportlab
+python report/make_pdf.py run.json --out MySivi_Ad_Teardown.pdf --repo https://github.com/<you>/<repo>
+python report/make_pdf.py --template --out layout_preview.pdf   # placeholder layout, watermarked
+```
+
+The default font covers Latin text. If the ads contain other scripts, pass `--font path/to/font.ttf`.
 
 ## Tests
 

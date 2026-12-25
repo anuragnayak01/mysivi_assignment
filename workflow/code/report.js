@@ -95,7 +95,22 @@ return [{
     rule,
     craftLeader,
     disagreement,
-    ranking: ranked.map(c => ({ creativeId: c.creativeId, evidenceScore: c.evidenceScore, craftRank: craftRank[c.creativeId] || null, hook: a(c).hook_text, cta: a(c).cta_text })),
+    craftTakeaway: (craft && craft.craft_takeaway) || null,
+    run: {
+      adLibraryUrl: cfg.adLibraryUrl,
+      geminiModel: cfg.geminiModel,
+      totalAdsScraped: creatives[0].totalAdsScraped,
+      uniqueCreatives: creatives[0].uniqueCreatives,
+      analysed: creatives.filter(c => c.analysis).length,
+      useRankSignal: cfg.useRankSignal !== false,
+      date: new Date().toISOString().slice(0, 10),
+    },
+    creatives: ranked.map(c => ({
+      creativeId: c.creativeId, evidenceRank: c.evidenceRank, evidenceScore: c.evidenceScore, signals: c.signals,
+      daysActive: c.daysActive, versions: c.versions, bestImpressionRank: c.bestImpressionRank, isActive: c.isActive,
+      familySize: c.familySize, libraryUrl: c.libraryUrl, analysisMode: c.analysisMode, analysisError: c.analysisError || null,
+      craftRank: craftRank[c.creativeId] || null, craftReason: craftReason[c.creativeId] || null, analysis: c.analysis || null,
+    })),
   },
   binary: { data: bin },
 }];
